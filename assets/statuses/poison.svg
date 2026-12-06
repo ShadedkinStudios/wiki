@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64" role="img">
+<title>Poison</title>
+<g fill="#ff9c91" color="#ff9c91">
+<path d="M12 28a20 20 0 0 1 40 0v10l-8 6v12H20V44l-8-6Z"/><ellipse cx="24" cy="30" rx="6" ry="7" fill="#091018"/><ellipse cx="40" cy="30" rx="6" ry="7" fill="#091018"/><path d="m32 38-4 7h8Z" fill="#091018"/><path d="M27 50v7m10-7v7" stroke="#091018" stroke-width="4"/>
+</g>
+</svg>
