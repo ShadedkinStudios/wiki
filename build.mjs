@@ -8,6 +8,10 @@ const site = join(realpathSync(root), 'site');
 const { groups, articles } = JSON.parse(await readFile(join(root, 'guides.json'), 'utf8'));
 const reference = JSON.parse(await readFile(join(root, 'reference.json'), 'utf8'));
 const title = 'Dungeon Ranker Wiki';
+const wikiUrl = 'https://shadedkinstudios.github.io/wiki/';
+const gameUrl = new URL('../dungeon-ranker/', wikiUrl).href;
+const privacyUrl = new URL('../privacy/', wikiUrl).href;
+const version = '1.0.8 (238)';
 const playUrl = 'https://play.google.com/store/apps/details?id=com.shadedkinstudios.dungeonranker';
 const statusIcons = ['shield', 'stun', 'poison', 'bleed', 'burn'];
 const assets = [
@@ -20,6 +24,7 @@ const escape = (value) => value.replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
 const href = (slug) => `${slug}.html`;
+const canonical = slug => slug ? wikiUrl + href(slug) : wikiUrl;
 const headingId = (heading) => heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const statusIcon = icon => `<img class="status-icon" src="assets/statuses/${icon}.svg" width="24" height="24" alt="">`;
 const inline = (value, icons = []) => escape(value).replace(/\*\*([^*]+)\*\*/g, (_, label) => {
@@ -108,15 +113,17 @@ function guideList(active = '') {
   }).join('')}</ul></div>`).join('');
 }
 
-function page({ name, description, body, pageClass = '' }) {
+function page({ slug, name, description, body, pageClass = '' }) {
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${escape(description)}">
+  <link rel="canonical" href="${canonical(slug)}">
+  <meta name="robots" content="index,follow">${slug ? '' : '\n  <meta name="google-site-verification" content="npL_vK-C_pBitFqpPfdvlv183YChDnToc9-_rFUj1bQ" />'}
   <meta name="theme-color" content="#101416">
-  <title>${name ? `${escape(name)} | ` : ''}${title}</title>
+  <title>${name ? `${escape(name)} | ${title}` : `${title} | Classes, combat and player guides`}</title>
   <link rel="icon" href="assets/mark.png">
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/search-index.js" defer></script>
@@ -135,20 +142,24 @@ function page({ name, description, body, pageClass = '' }) {
     </div>
   </div></header>
   ${body}
-  <footer class="shell footer"><a href="index.html">Dungeon Ranker Wiki</a><p>Shadedkin Studios</p><a href="${playUrl}">Dungeon Ranker on Google Play</a></footer>
+  <footer class="shell footer">
+    <a href="index.html">Dungeon Ranker Wiki</a><span>Version ${version}</span>
+    <a href="${gameUrl}">Game details &amp; trailer</a>
+    <a href="${playUrl}">Dungeon Ranker on Google Play</a>
+  </footer>
 </body>
 </html>`;
 }
 
 const featured = ['getting-started', 'classes', 'combat', 'mechanics', 'expeditions', 'equipment'];
 const home = page({
-  description: 'Dungeon Ranker player guides and references for every Ranker, combat, abilities, equipment, expeditions, and more.',
+  description: 'Choose your first Ranker, compare all 24 classes and their abilities, and learn how to read enemy intent, equip gear and explore the Everdeep in Dungeon Ranker.',
   pageClass: 'home',
   body: `<main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="welcome">
       <div class="hero-art" aria-hidden="true"></div>
       <div class="shell hero-inner"><div class="hero-copy">
-        <p class="eyebrow">Player wiki</p>
+        <p class="eyebrow">Shadedkin Studios · Player wiki</p>
         <h1 id="welcome">Dungeon<br>Ranker</h1>
         <p>Learn to read a fight, build your Ranker, and prepare for the Everdeep. Discover what waits below on your own terms.</p>
         <div class="hero-actions"><a class="button primary" href="getting-started.html">Start here</a><a class="button secondary" href="#guides">Browse guides</a></div>
@@ -178,7 +189,8 @@ function sectionHtml(section) {
     return `<li><a href="${url}">${thumb}<span class="link-copy">${escape(link.title ?? destination.title)}${subtitle ? `<span class="link-subtitle">${escape(subtitle)}</span>` : ''}</span></a></li>`;
   }).join('');
   const heading = section.headingIcon ? `<span class="status-term">${statusIcon(section.headingIcon)}${escape(section.title)}</span>` : escape(section.title);
-  const body = `<h2>${heading}</h2>${facts ? `<dl class="reference-facts">${facts}</dl>` : ''}${content}${items ? `<ul>${items}</ul>` : ''}
+  const support = section.support ? `<p><a href="mailto:shadedkinstudios@gmail.com">Email Shadedkin Studios</a> · <a href="${privacyUrl}">Privacy policy</a> · <a href="${privacyUrl}#delete-data">Request data deletion</a></p>` : '';
+  const body = `<h2>${heading}</h2>${facts ? `<dl class="reference-facts">${facts}</dl>` : ''}${content}${items ? `<ul>${items}</ul>` : ''}${support}
     ${links ? `<ul class="reference-links${section.cardLinks ? ' link-grid' : ''}">${links}</ul>` : ''}`;
   if (!section.image) return `<section id="${sectionId(section)}"${section.kind ? ` class="reference-record ${section.kind}"` : ''}>${body}</section>`;
   const { file, alt, caption, width = 720, height = 1280 } = section.image;
@@ -191,7 +203,8 @@ function articlePage(article) {
   const related = article.related.map(slug => `<a class="related-link" href="${href(slug)}">${escape(bySlug.get(slug).title)}</a>`).join('');
   const parent = article.classPage ? ['classes', 'All Rankers'] : article.catalog ? ['mechanics', 'Mechanics reference'] : ['index', 'Wiki home'];
   const filter = article.catalog ? `<div class="page-filter" hidden><label for="page-filter">Filter ${escape(article.title.toLowerCase())}</label><input type="search" id="page-filter" aria-controls="reference-records"><p role="status"></p></div>` : '';
-  return page({ name: article.title, description: article.summary, body: `<main class="shell reading-layout" id="main" tabindex="-1">
+  const description = article.classPage ? `Explore the ${article.title} class in Dungeon Ranker. Check base stats, ${article.title} mechanics, starting skills and all 20 abilities.` : article.summary;
+  return page({ slug: article.slug, name: article.title, description, body: `<main class="shell reading-layout" id="main" tabindex="-1">
     <nav class="side-nav" aria-label="Guide directory">${guideList(article.slug)}</nav>
     <details class="mobile-nav"><summary>All guides</summary><nav aria-label="Guide directory">${guideList(article.slug)}</nav></details>
     <article class="entry">
@@ -199,7 +212,7 @@ function articlePage(article) {
       <header class="entry-head${article.portrait ? ' class-heading' : ''}"><div><p class="eyebrow">${escape(article.category)}</p><h1>${escape(article.title)}</h1><p class="lede">${escape(article.summary)}</p></div>${article.portrait ? `<img class="class-portrait" src="assets/${escape(article.portrait)}" alt="${escape(article.title)} in the standard Ranker appearance" width="512" height="512" decoding="async">` : ''}</header>
       ${article.slug === 'mechanics' ? '<div class="archives-banner"><img src="assets/archives-banner.webp" alt="Candlelit bookcases and display cabinets in the Lastlight Archives." width="768" height="1152" decoding="async"></div>' : ''}
       ${article.catalog ? filter : `<nav class="contents" aria-label="On this page"><p>On this page</p><ul>${article.sections.map(section => `<li><a href="#${sectionId(section)}">${escape(section.title)}</a></li>`).join('')}</ul></nav>`}
-      <div id="reference-records">${article.sections.map(sectionHtml).join('\n')}</div>
+      <div id="reference-records"${article.discoveryCatalog ? ' data-nosnippet' : ''}>${article.sections.map(sectionHtml).join('\n')}</div>
       ${article.slug === 'lastlight' ? '<figure><img src="assets/lastlight.png" alt="A lantern-lit Lastlight square beneath a stone gate, with market stalls along the road." width="1024" height="1536" loading="lazy"><figcaption>Lastlight, as depicted in Dungeon Ranker’s town art.</figcaption></figure>' : ''}
       <aside class="related" aria-label="Related guides"><h2>Related guides</h2>${related}</aside>
     </article>
@@ -235,6 +248,14 @@ const searchIndex = articles.flatMap(article => [
   }))
 ]);
 
+// Advertise only canonical pages. Section links stay in the local search index.
+const urls = [wikiUrl, ...articles.map(article => canonical(article.slug))];
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(url => `  <url><loc>${escape(url)}</loc></url>`).join('\n')}
+</urlset>
+`;
+
 // Rebuild the generated directory so removed pages and assets cannot linger.
 try {
   if (realpathSync(site) !== site) throw new Error('The generated site directory must not be a link.');
@@ -245,9 +266,10 @@ try {
 await Promise.all(['captures', 'portraits', 'statuses'].map(directory => mkdir(join(site, 'assets', directory), { recursive: true })));
 await Promise.all([
   writeFile(join(site, 'index.html'), home),
+  writeFile(join(site, 'sitemap.xml'), sitemap),
   writeFile(join(site, '.nojekyll'), ''),
   writeFile(join(site, 'assets', 'search-index.js'), `window.wikiSearchIndex = ${JSON.stringify(searchIndex)};\n`),
   ...articles.map(article => writeFile(join(site, href(article.slug)), articlePage(article))),
   ...assets.map(file => copyFile(join(root, 'assets', file), join(site, 'assets', file)))
 ]);
-console.log(`Built ${articles.length} pages, including ${classPages.length} classes, and ${searchIndex.length} search entries in ${site}`);
+console.log(`Built ${urls.length} pages, including ${classPages.length} classes, and ${searchIndex.length} search entries in ${site}`);

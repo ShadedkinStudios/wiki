@@ -18,4 +18,6 @@ The title background, Lastlight illustration, Archives banner, app icon, status 
 
 ## GitHub Pages
 
+The live wiki builds from this repository. When updating from a game release, review changes to the guides and reference data, then update the displayed version in `build.mjs`. Preserve the wiki homepage's Search Console tag and the canonical base URL. Run `node build.mjs` and check that `site/sitemap.xml` contains one URL per page, using `/wiki/` for the homepage. The studio's root `robots.txt` points to this sitemap. The Bestiary, named gear and relic pages allow indexing, while their individual records are marked with `data-nosnippet` to keep discoveries out of Google result previews.
+
 This directory is the source for a standalone wiki repository. Copy the contents of `wiki/`, including its hidden `.github` directory, to the root of the wiki repository. Keep the game repository outside that deployment. In the wiki repository, choose **Settings**, then **Pages**, and set **Source** to **GitHub Actions**. The included workflow builds on pushes to `main` and can run on demand. For a repository named `wiki` under `ShadedkinStudios`, the intended project path is `https://shadedkinstudios.github.io/wiki/`. [GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
